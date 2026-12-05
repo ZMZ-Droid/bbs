@@ -1,0 +1,16 @@
+{
+  "name": "bbs · 全平台团购外卖比价",
+  "short_name": "bbs",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EEF2F6",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

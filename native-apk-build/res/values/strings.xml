@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">bbs</string>
+    <string name="accessibility_service_label">bbs · 跨App专区直达领航</string>
+    <string name="accessibility_service_desc">开启后，点击美团拼好饭、神抢手、淘宝爆品团、京东秒送、抖省省时，bbs 将自动进入对应专区并搜索定位门店下单页。</string>
+</resources>

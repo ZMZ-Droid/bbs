@@ -1,0 +1,21 @@
+{
+  "name": "省钱比价王 (美团/点评/抖省省)",
+  "main": "main.js",
+  "ignore": [
+    "build"
+  ],
+  "packageName": "com.dealhunter.autocompare",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "launchConfig": {
+    "displaySplash": false,
+    "hideLogs": false
+  },
+  "permissionConfig": {
+    "requestListOnStartup": [
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.ACCESS_COARSE_LOCATION",
+      "android.permission.SYSTEM_ALERT_WINDOW"
+    ]
+  }
+}

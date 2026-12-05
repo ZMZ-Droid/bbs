@@ -1,0 +1,16 @@
+# bbs iOS 版安装说明
+
+由于 Windows 电脑无法直接调用苹果 macOS/Xcode 进行 App Store 签名，已为您准备了 **3 种 iOS 真机可用方案**：
+
+## 方案 A（最推荐 · 永久脱离电脑 · 零越狱全屏 App）
+1. 在浏览器打开免费的静态托管网站（如 [Netlify Drop](https://app.netlify.com/drop) 或 Cloudflare Pages / GitHub Pages）。
+2. 直接把整个 **`bbs_iOS版`** 文件夹拖进去，3 秒即可获得一个专属 `https://xxx.netlify.app` 永久网址。
+3. 在 iPhone 上用 **Safari** 打开该网址 -> 点击底部 **分享** 按钮 -> 选择 **「添加到主屏幕」**。
+4. iPhone 桌面就会出现带 **bbs** 图标的全屏 App，支持离线缓存、高德导航与全平台跳转（美团/点评/抖省省/淘宝闪购/京东秒送）！
+
+## 方案 B（同 Wi-Fi 局域网体验 / 描述文件安装）
+1. 直接双击运行 **`iPhone一键安装启动器.bat`**（无需管理员权限，如弹窗提示防火墙点击允许）。
+2. 在同 Wi-Fi 的 iPhone Safari 中打开终端显示的 `http://<电脑IP>:8765/index.html` 或 `/bbs.mobileconfig` 即可安装到桌面。
+
+## 方案 C（原生 Swift .ipa 编译工程）
+在同级目录 `bbs-iOS-Xcode/` 已附带完整的原生 Swift WKWebView Xcode 源码与 `Info.plist`（已配置全部 10 个 App 跳转白名单 `LSApplicationQueriesSchemes`），在 Mac Xcode 或 GitHub Actions macOS Runner 中即可直接编出原生 `bbs.ipa`。

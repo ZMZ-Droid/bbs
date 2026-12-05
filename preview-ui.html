@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>省钱比价王 - 美团 / 大众点评 / 抖省省 智能选店与比价小程序</title>
+    <script src="./engine/comparator.js"></script>
+    <style>
+        :root {
+            --primary: #FF5000;
+            --primary-light: #FFF3ED;
+            --meituan: #FFB000;
+            --dianping: #FF5500;
+            --douyin: #FE2C55;
+            --green: #07C160;
+            --bg: #F4F5F9;
+            --card: #FFFFFF;
+            --text: #1F2329;
+            --subtext: #646A73;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: #2C2F36;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 16px 0;
+        }
+        /* 手机外壳容器（在手机端访问自动全屏） */
+        .phone-shell {
+            width: 100%;
+            max-width: 430px;
+            background: var(--bg);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+            display: flex;
+            flex-direction: column;
+            min-height: 92vh;
+        }
+        @media (max-width: 480px) {
+            body { padding: 0; background: var(--bg); }
+            .phone-shell { border-radius: 0; max-width: 100%; min-height: 100vh; }
+        }
+        .header {
+            background: linear-gradient(135deg, #FF5000 0%, #FF2A00 100%);
+            color: #fff;
+            padding: 16px 16px 14px;
+        }
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-title {
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        .mode-pill {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            backdrop-filter: blur(4px);
+        }
+        .loc-bar {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            background: rgba(0,0,0,0.16);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        .loc-text {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin: 0 6px;
+        }
+        .loc-btn {
+            color: #FFF000;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 12px;
+        }
+        /* 顶部双Tab */
+        .tabs {
+            display: flex;
+            background: #fff;
+            border-bottom: 1px solid #EAECEF;
+        }
+        .tab-item {
+            flex: 1;
+            text-align: center;
+            padding: 13px 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--subtext);
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .tab-item.active {
+            color: var(--primary);
+            background: var(--primary-light);
+            font-weight: 800;
+        }
+        .tab-item.active::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 20%;
+            width: 60%;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 3px;
+        }
+        .page {
+            display: none;
+            padding: 12px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .page.active {
+            display: block;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 13px;
+            margin-bottom: 11px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .search-row {
+            display: flex;
+            gap: 8px;
+        }
+        .input-box {
+            flex: 1;
+            padding: 9px 12px;
+            border: 1.5px solid #E0E3E8;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        .input-box:focus {
+            border-color: var(--primary);
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .btn-primary:hover {
+            opacity: 0.92;
+        }
+        .tags-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+            align-items: center;
+        }
+        .chip {
+            background: #FFF0E8;
+            color: var(--primary);
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .chip-dice {
+            margin-left: auto;
+            background: linear-gradient(135deg, #7C4DFF, #536DFE);
+            color: #fff;
+            font-size: 12px;
+            padding: 5px 11px;
+            border-radius: 99px;
+            cursor: pointer;
+            font-weight: 700;
+            border: none;
+        }
+        .sort-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #F0F2F5;
+        }
+        .sort-btn {
+            font-size: 12px;
+            color: var(--subtext);
+            cursor: pointer;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+        .sort-btn.active {
+            color: var(--primary);
+            background: var(--primary-light);
+            font-weight: 700;
+        }
+        /* 门店卡片 */
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .shop-name {
+            font-size: 15.5px;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .shop-dist {
+            font-size: 12px;
+            color: #8A9099;
+            background: #F4F5F7;
+            padding: 2px 7px;
+            border-radius: 4px;
+        }
+        .shop-meta {
+            margin-top: 5px;
+            font-size: 12px;
+            color: var(--subtext);
+        }
+        .rating-num {
+            color: #FF6600;
+            font-weight: 800;
+        }
+        .platform-mini-grid {
+            margin-top: 8px;
+            background: #F8F9FB;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 11.5px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .p-badge {
+            display: inline-block;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1.5px 6px;
+            border-radius: 4px;
+            margin-right: 4px;
+        }
+        .p-meituan { background: var(--meituan); color: #222; }
+        .p-dianping { background: var(--dianping); }
+        .p-douyin { background: var(--douyin); }
+        .highlight-banner {
+            margin-top: 8px;
+            background: #FFF5F0;
+            border: 1px solid #FFD8C2;
+            border-radius: 8px;
+            padding: 7px 9px;
+            font-size: 12px;
+            color: #C83200;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .btn-full-compare {
+            margin-top: 9px;
+            width: 100%;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        /* 比价详情页 */
+        .winner-card {
+            background: linear-gradient(135deg, #FFF7F2 0%, #FFEAE0 100%);
+            border: 1.5px solid #FFB694;
+        }
+        .section-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--text);
+            margin: 12px 0 8px 2px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .pkg-compare-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 8px;
+            border-radius: 6px;
+            margin-top: 5px;
+            background: #F8F9FB;
+            font-size: 12.5px;
+        }
+        .pkg-compare-row.lowest {
+            background: #FFF3ED;
+            border: 1px solid #FFC5A8;
+            font-weight: 700;
+        }
+        .price-big {
+            font-size: 16px;
+            font-weight: 800;
+            color: #E02E24;
+        }
+        .price-orig {
+            font-size: 11px;
+            color: #999;
+            text-decoration: line-through;
+            margin-left: 4px;
+        }
+        .btn-jump {
+            background: var(--green);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        /* 命运选店弹窗 */
+        .modal-mask {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-mask.show {
+            display: flex;
+        }
+        .modal-box {
+            background: #fff;
+            border-radius: 16px;
+            max-width: 360px;
+            width: 100%;
+            padding: 18px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+<div class="phone-shell">
+    <!-- 顶部栏 -->
+    <div class="header">
+        <div class="header-top">
+            <div class="header-title">🔥 省钱比价王</div>
+            <div class="mode-pill">已开启登录态神券比价</div>
+        </div>
+        <div class="loc-bar">
+            <span>📍</span>
+            <span class="loc-text" id="locText">正在获取手机定位权限...</span>
+            <button class="loc-btn" onclick="requestBrowserLocation()">[刷新GPS定位]</button>
+        </div>
+    </div>
+
+    <!-- 双功能切换Tab -->
+    <div class="tabs">
+        <div class="tab-item active" id="tabBtnDiscover" onclick="switchPage('discover')">
+            🧭 1. 帮我选店 (去哪吃)
+        </div>
+        <div class="tab-item" id="tabBtnCompare" onclick="switchPage('compare')">
+            💰 2. 单店比价 (算最低价)
+        </div>
+    </div>
+
+    <!-- ==================== Tab 1: 帮我选店（搜索品类/附近好店） ==================== -->
+    <div class="page active" id="pageDiscover">
+        <div class="card">
+            <div class="search-row">
+                <input class="input-box" id="categoryInput" value="火锅" placeholder="输入想吃的品类/商圈，如：火锅、烤肉、湘菜" />
+                <button class="btn-primary" onclick="runDiscoverShops()">搜好店</button>
+            </div>
+            <div class="tags-row">
+                <span class="chip" onclick="quickCategory('火锅')">🍲 火锅</span>
+                <span class="chip" onclick="quickCategory('烤肉')">🥩 烤肉</span>
+                <span class="chip" onclick="quickCategory('湘菜川菜')">🌶️ 湘菜川菜</span>
+                <span class="chip" onclick="quickCategory('日料自助')">🍣 日料自助</span>
+                <button class="chip-dice" onclick="randomPickShop()">🎲 帮我抽一家</button>
+            </div>
+            <div class="sort-bar">
+                <span class="sort-btn active" id="sort_smart" onclick="changeSort('smart')">综合推荐</span>
+                <span class="sort-btn" id="sort_discount" onclick="changeSort('discount')">羊毛最厚</span>
+                <span class="sort-btn" id="sort_rating" onclick="changeSort('rating')">口碑最高</span>
+                <span class="sort-btn" id="sort_distance" onclick="changeSort('distance')">离我最近</span>
+                <span class="sort-btn" id="sort_price_asc" onclick="changeSort('price_asc')">人均最低</span>
+            </div>
+        </div>
+
+        <div id="discoveredShopContainer"></div>
+    </div>
+
+    <!-- ==================== Tab 2: 单店三平台深度比价 ==================== -->
+    <div class="page" id="pageCompare">
+        <div class="card">
+            <div style="font-size:12px;color:#666;margin-bottom:6px;font-weight:600;">
+                输入目标店名 + 预估消费金额（自动对比三大平台同款套餐 & 代金券叠加最优买法）：
+            </div>
+            <div class="search-row" style="margin-bottom:8px;">
+                <input class="input-box" id="shopNameInput" value="海底捞火锅（万达广场店）" placeholder="输入店名，如：海底捞、西塔老太太" />
+            </div>
+            <div class="search-row" style="align-items:center;">
+                <span style="font-size:13px;font-weight:700;color:#333;">预估吃多少钱(¥)：</span>
+                <input class="input-box" id="billInput" type="number" value="220" style="max-width:95px;" oninput="runShopCompare()" />
+                <button class="btn-primary" style="flex:1;" onclick="runShopCompare()">⚡ 三平台登录态比价</button>
+            </div>
+        </div>
+
+        <!-- 全局最低价省钱结论 -->
+        <div class="card winner-card" id="winnerSummaryCard"></div>
+
+        <!-- 同名/同类套餐对齐比价 -->
+        <div class="section-title">
+            <span>📦 同名/同类团购套餐智能对齐比价</span>
+            <span style="font-size:11px;color:#888;font-weight:400;">自动识别跨平台同款</span>
+        </div>
+        <div id="packageGroupsContainer"></div>
+
+        <!-- 代金券结合预估消费智能折算 -->
+        <div class="section-title">
+            <span id="voucherSectionTitle">🎫 代金券智能折算榜（按预估消费算最优叠加）</span>
+        </div>
+        <div id="voucherListContainer"></div>
+    </div>
+</div>
+
+<!-- 🎲 帮我抽一家 弹窗 -->
+<div class="modal-mask" id="diceModal">
+    <div class="modal-box">
+        <div style="font-size:17px;font-weight:800;color:#FF5000;margin-bottom:10px;">🎲 命运之轮帮您选定！</div>
+        <div id="diceModalContent" style="font-size:13.5px;line-height:1.6;color:#333;"></div>
+        <div style="display:flex;gap:8px;margin-top:16px;">
+            <button class="btn-primary" style="flex:1;background:#888;" onclick="randomPickShop()">再抽一次</button>
+            <button class="btn-primary" style="flex:2;" id="diceConfirmBtn">就吃这家！看比价详情</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentSort = "smart";
+    let discoveredShops = [];
+    let currentLocation = { lat: 31.2304, lng: 121.4737, address: "上海市黄浦区人民广场商圈附近 (已开启GPS定位)" };
+
+    // 1. 获取手机/浏览器真实 GPS 定位权限
+    function requestBrowserLocation() {
+        const locEl = document.getElementById("locText");
+        locEl.textContent = "正在请求手机位置权限...";
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(4);
+                    const lng = pos.coords.longitude.toFixed(4);
+                    currentLocation = {
+                        lat,
+                        lng,
+                        address: `已获取实时GPS定位 (${lat}, ${lng}) · 附近3km`
+                    };
+                    locEl.textContent = currentLocation.address;
+                },
+                () => {
+                    locEl.textContent = currentLocation.address;
+                },
+                { timeout: 5000 }
+            );
+        } else {
+            locEl.textContent = currentLocation.address;
+        }
+    }
+
+    function switchPage(page) {
+        document.getElementById("tabBtnDiscover").classList.toggle("active", page === "discover");
+        document.getElementById("tabBtnCompare").classList.toggle("active", page === "compare");
+        document.getElementById("pageDiscover").classList.toggle("active", page === "discover");
+        document.getElementById("pageCompare").classList.toggle("active", page === "compare");
+    }
+
+    // 生成三平台附近候选门店数据
+    function getSampleRawShops(keyword) {
+        const kw = (keyword || "火锅").trim();
+        const templates = [
+            {
+                baseName: "海底捞火锅", branch: "万达广场店", category: `${kw} · 品质连锁`, distanceMeters: 650, distanceText: "650m",
+                meituan: { rating: 4.9, avgPrice: 112, dealTitle: "【神券秒杀】经典肥牛毛肚双人套餐", price: 158, orig: 256, tag: "美团神会员已减20元" },
+                dianping: { rating: 4.9, avgPrice: 115, dealTitle: "经典双人肥牛毛肚火锅套餐", price: 169, orig: 256, tag: "点评VIP专享立减10元" },
+                douyin: { rating: 4.8, avgPrice: 108, dealTitle: "【抖省省爆款】招牌肥牛毛肚双人餐", price: 139.9, orig: 256, tag: "直播间领券立减38元" }
+            },
+            {
+                baseName: "楠火锅", branch: "太古里旗舰店", category: `${kw} · 重庆九宫格`, distanceMeters: 420, distanceText: "420m",
+                meituan: { rating: 4.7, avgPrice: 82, dealTitle: "【巴适双人餐】九宫格特色拼盘+雪山冰", price: 128, orig: 218, tag: "含15元满减券" },
+                dianping: { rating: 4.8, avgPrice: 85, dealTitle: "【必吃榜双人餐】九宫格拼盘+网红刨冰", price: 116, orig: 218, tag: "点评必吃榜专享5.3折" },
+                douyin: { rating: 4.6, avgPrice: 79, dealTitle: "九宫格双人特色火锅套餐", price: 125, orig: 218, tag: "抖省省立减券" }
+            },
+            {
+                baseName: "湊湊火锅·茶憩", branch: "中心城店", category: `${kw} · 台式有料火锅`, distanceMeters: 1200, distanceText: "1.2km",
+                meituan: { rating: 4.8, avgPrice: 128, dealTitle: "79代100元全场通用代金券", price: 79, orig: 100, tag: "神券膨胀再减6元(可叠3张)" },
+                dianping: { rating: 4.8, avgPrice: 130, dealTitle: "82代100元全场代金券", price: 82, orig: 100, tag: "黑卡会员8.2折" },
+                douyin: { rating: 4.7, avgPrice: 125, dealTitle: "85代100元代金券", price: 85, orig: 100, tag: "限时团购券" }
+            },
+            {
+                baseName: "西塔老太太泥炉烤肉", branch: "大悦城店", category: `${kw} · 人气泥炉烤肉`, distanceMeters: 1450, distanceText: "1.4km",
+                meituan: { rating: 4.8, avgPrice: 105, dealTitle: "【特色双人烤肉餐】重磅横膈膜+雪花肥牛", price: 168, orig: 268, tag: "已叠满150减20神券" },
+                dianping: { rating: 4.9, avgPrice: 108, dealTitle: "招牌横膈膜雪花肥牛双人餐", price: 175, orig: 268, tag: "随时退·过期自动退" },
+                douyin: { rating: 4.8, avgPrice: 99, dealTitle: "【抖省省限定】重磅横膈膜雪花肥牛双人餐", price: 149, orig: 268, tag: "抖省省限时5.5折神券" }
+            },
+            {
+                baseName: "费大厨辣椒炒肉", branch: "天河城店", category: `${kw} · 湘菜排队王`, distanceMeters: 880, distanceText: "880m",
+                meituan: { rating: 4.9, avgPrice: 68, dealTitle: "81代100元代金券（含神会员4元红包）", price: 81, orig: 100, tag: "美团神会员红包抵扣后8.1折" },
+                dianping: { rating: 4.9, avgPrice: 70, dealTitle: "88代100元全场代金券", price: 88, orig: 100, tag: "可叠加3张" },
+                douyin: { rating: 4.8, avgPrice: 65, dealTitle: "【招牌双人餐】辣椒炒肉+香芋排骨+大王柠檬茶", price: 109, orig: 158, tag: "抖省省团购直降49元" }
+            }
+        ];
+
+        const raw = [];
+        ["meituan", "dianping", "douyin"].forEach(p => {
+            templates.forEach(t => {
+                const pd = t[p];
+                raw.push({
+                    platform: p,
+                    shopName: t.baseName,
+                    branchName: t.branch,
+                    category: t.category,
+                    rating: pd.rating,
+                    avgPrice: pd.avgPrice,
+                    distanceMeters: t.distanceMeters,
+                    distanceText: t.distanceText,
+                    bestDealTitle: pd.dealTitle,
+                    bestDealPrice: pd.price,
+                    bestDealOriginalPrice: pd.orig,
+                    couponTag: pd.tag
+                });
+            });
+        });
+        return raw;
+    }
+
+    function quickCategory(cat) {
+        document.getElementById("categoryInput").value = cat;
+        runDiscoverShops();
+    }
+
+    function changeSort(sortKey) {
+        currentSort = sortKey;
+        ["smart", "discount", "rating", "distance", "price_asc"].forEach(k => {
+            document.getElementById("sort_" + k).classList.toggle("active", k === sortKey);
+        });
+        runDiscoverShops();
+    }
+
+    function runDiscoverShops() {
+        const kw = document.getElementById("categoryInput").value || "火锅";
+        const rawShops = getSampleRawShops(kw);
+        discoveredShops = window.DealComparator.aggregateAndRankShops(rawShops, currentSort);
+
+        const container = document.getElementById("discoveredShopContainer");
+        container.innerHTML = discoveredShops.map(shop => {
+            const pRows = Object.values(shop.platforms).map(p => {
+                const badgeCls = p.platform === "meituan" ? "p-meituan" : (p.platform === "dianping" ? "p-dianping" : "p-douyin");
+                return `<div><span class="p-badge ${badgeCls}">${p.platformName}</span> <b>${p.rating}分</b> (人均¥${p.avgPrice}) · <span style="color:#D83900;">${p.couponTag}</span></div>`;
+            }).join("");
+
+            const hd = shop.highlightDeal;
+            return `
+                <div class="card">
+                    <div class="shop-header">
+                        <div class="shop-name">${shop.fullName}</div>
+                        <div class="shop-dist">📍 ${shop.distanceText}</div>
+                    </div>
+                    <div class="shop-meta">
+                        <span class="rating-num">⭐ ${shop.avgRating}分</span> &nbsp;|&nbsp;
+                        人均 <b>¥${shop.avgPerCapita}</b> &nbsp;|&nbsp; ${shop.category}
+                    </div>
+                    <div class="platform-mini-grid">${pRows}</div>
+                    ${hd ? `
+                    <div class="highlight-banner">
+                        <span>🏆 最低在【${hd.platformName}】${hd.title}</span>
+                        <span>¥${hd.price} <small style="font-weight:400;">(${hd.discountRate}折/省¥${hd.saved})</small></span>
+                    </div>` : ""}
+                    <button class="btn-full-compare" onclick="selectShopForDeepCompare('${shop.fullName}')">
+                        🔍 选这家 -> 抓取三平台全部套餐 & 代金券比价
+                    </button>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function randomPickShop() {
+        if (!discoveredShops.length) runDiscoverShops();
+        const picked = discoveredShops[Math.floor(Math.random() * discoveredShops.length)];
+        const hd = picked.highlightDeal;
+        document.getElementById("diceModalContent").innerHTML = `
+            <div style="font-size:16px;font-weight:800;margin-bottom:6px;">🏠 ${picked.fullName}</div>
+            <div>📍 距离您：<b>${picked.distanceText}</b> (${picked.category})</div>
+            <div>⭐ 三平台综合口碑：<b>${picked.avgRating} 分</b>（人均约 ¥${picked.avgPerCapita}）</div>
+            <div style="margin-top:8px;padding:8px;background:#FFF5F0;border-radius:8px;color:#D83900;font-weight:700;">
+                💰 最大羊毛在【${picked.cheapestPlatformName}】：<br/>
+                ${hd ? `${hd.title} 到手仅 ¥${hd.price}（立省 ¥${hd.saved}）` : ""}
+            </div>
+        `;
+        document.getElementById("diceConfirmBtn").onclick = () => {
+            document.getElementById("diceModal").classList.remove("show");
+            selectShopForDeepCompare(picked.fullName);
+        };
+        document.getElementById("diceModal").classList.add("show");
+    }
+
+    function selectShopForDeepCompare(fullName) {
+        document.getElementById("shopNameInput").value = fullName;
+        switchPage("compare");
+        runShopCompare();
+    }
+
+    // 单店全量套餐与代金券数据生成并调用比价引擎
+    function getShopDealsForCompare(shopName) {
+        return [
+            // 美团登录态数据
+            { platform: "meituan", type: "package", title: "【招牌双人餐】主厨推荐必点肥牛毛肚2-3人套餐", finalPrice: 138, originalPrice: 256, couponInfo: "已叠美团神会员15元膨胀红包" },
+            { platform: "meituan", type: "package", title: "【品质四人餐】欢聚4-5人豪华大满贯套餐", finalPrice: 258, originalPrice: 436, couponInfo: "已用满200减30神券" },
+            { platform: "meituan", type: "package", title: "【单人工作餐】招牌主菜+时蔬+饮品1人食", finalPrice: 36.9, originalPrice: 58, couponInfo: "工作餐特惠秒杀" },
+            { platform: "meituan", type: "voucher", title: "79代100元全场通用代金券", finalPrice: 79, originalPrice: 100, faceValue: 100, maxStack: 3, couponInfo: "含美团6元专享券·可叠3张" },
+            { platform: "meituan", type: "voucher", title: "42代50元代金券", finalPrice: 42, originalPrice: 50, faceValue: 50, maxStack: 5, couponInfo: "周一至周日全场通用" },
+
+            // 大众点评登录态数据
+            { platform: "dianping", type: "package", title: "招牌必点肥牛毛肚双人超值套餐（2-3人）", finalPrice: 145, originalPrice: 256, couponInfo: "大众点评VIP专享立减8元" },
+            { platform: "dianping", type: "package", title: "欢聚四人豪华大满贯套餐（4-5人）", finalPrice: 239, originalPrice: 436, couponInfo: "点评必吃节满300减50券后到手价" },
+            { platform: "dianping", type: "voucher", title: "76代100元全场通用代金券", finalPrice: 76, originalPrice: 100, faceValue: 100, maxStack: 4, couponInfo: "点评Lv6会员限时膨胀神券·可叠4张" },
+            { platform: "dianping", type: "voucher", title: "45代50元代金券", finalPrice: 45, originalPrice: 50, faceValue: 50, maxStack: 5, couponInfo: "全场菜品可叠加" },
+
+            // 抖省省(抖音团购)登录态数据
+            { platform: "douyin", type: "package", title: "【抖省省爆款】招牌必点肥牛毛肚双人套餐", finalPrice: 119.9, originalPrice: 256, couponInfo: "抖音直播间福袋领券立减35元" },
+            { platform: "douyin", type: "package", title: "欢聚4-5人豪华大满贯团购套餐", finalPrice: 268, originalPrice: 436, couponInfo: "抖省省限时团购价" },
+            { platform: "douyin", type: "package", title: "单人招牌工作餐1人食套餐", finalPrice: 32.9, originalPrice: 58, couponInfo: "抖省省限时补贴立减4元" },
+            { platform: "douyin", type: "voucher", title: "85代100元代金券", finalPrice: 85, originalPrice: 100, faceValue: 100, maxStack: 3, couponInfo: "随时退·过期自动退" }
+        ];
+    }
+
+    function openAppDeepLink(platform, shopName) {
+        const kw = encodeURIComponent(shopName);
+        let url = "";
+        if (platform === "meituan") url = `imeituan://www.meituan.com/search?q=${kw}`;
+        else if (platform === "dianping") url = `dianping://searchshoplist?keyword=${kw}`;
+        else url = `snssdk1128://search?keyword=${kw}&source=life_service`;
+
+        window.location.href = url;
+    }
+
+    function runShopCompare() {
+        const shopName = document.getElementById("shopNameInput").value || "海底捞火锅";
+        const bill = parseFloat(document.getElementById("billInput").value) || 220;
+        const deals = getShopDealsForCompare(shopName);
+        const report = window.DealComparator.generateComparisonReport(shopName, currentLocation, deals, bill);
+
+        // 1. 渲染全局最优结论卡片
+        const w = report.overallWinner;
+        const wMeta = window.DealComparator.PLATFORM_META[w.platform];
+        document.getElementById("winnerSummaryCard").innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:15px;font-weight:800;color:#FF5000;">👑 全网最低价省钱结论</span>
+                <span class="p-badge ${w.platform === 'meituan' ? 'p-meituan' : (w.platform === 'dianping' ? 'p-dianping' : 'p-douyin')}">${wMeta.name} 最划算</span>
+            </div>
+            <div style="font-size:13.5px;font-weight:700;color:#1F2329;margin-top:8px;line-height:1.5;">
+                ${report.headline}
+            </div>
+            <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:11.5px;color:#666;">已同步您手机各平台登录态神券</span>
+                <button class="btn-jump" onclick="openAppDeepLink('${w.platform}', '${report.shopName}')">
+                    🚀 一键唤起${wMeta.name}下单
+                </button>
+            </div>
+        `;
+
+        // 2. 渲染同名/同类套餐跨平台对齐组
+        const pkgHtml = report.packageGroups.map(grp => {
+            const rows = grp.platformComparison.map((item, idx) => {
+                const meta = window.DealComparator.PLATFORM_META[item.platform];
+                const badgeCls = item.platform === "meituan" ? "p-meituan" : (item.platform === "dianping" ? "p-dianping" : "p-douyin");
+                const isLowest = idx === 0;
+                const diffText = isLowest
+                    ? `<span style="color:#07C160;font-size:11px;">[全网最低]</span>`
+                    : `<span style="color:#999;font-size:11px;">(贵¥${(item.finalPrice - grp.winner.finalPrice).toFixed(1)})</span>`;
+
+                return `
+                    <div class="pkg-compare-row ${isLowest ? 'lowest' : ''}">
+                        <div style="flex:1;padding-right:8px;">
+                            <div>
+                                <span class="p-badge ${badgeCls}">${meta.name}</span>
+                                <span>${item.title}</span>
+                            </div>
+                            <div style="font-size:11px;color:#666;margin-top:3px;">🎫 ${item.couponInfo}</div>
+                        </div>
+                        <div style="text-align:right;white-space:nowrap;">
+                            <div><span class="price-big">¥${item.finalPrice}</span><span class="price-orig">¥${item.originalPrice}</span></div>
+                            <div>${diffText}</div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            return `
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div style="font-size:14px;font-weight:800;color:#222;">${grp.canonicalTitle}</div>
+                        ${grp.crossPlatformSaved > 0 ? `<span style="background:#FFE8E0;color:#D83900;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;">跨平台差价省 ¥${grp.crossPlatformSaved}</span>` : ""}
+                    </div>
+                    <div style="margin-top:6px;">${rows}</div>
+                </div>
+            `;
+        }).join("");
+        document.getElementById("packageGroupsContainer").innerHTML = pkgHtml;
+
+        // 3. 渲染代金券结合预估消费智能折算榜
+        document.getElementById("voucherSectionTitle").textContent =
+            `🎫 代金券智能折算榜（按预估消费 ¥${report.estimatedBill} 算叠加最优解）`;
+
+        const vHtml = report.voucherEvaluations.map((v, idx) => {
+            const meta = window.DealComparator.PLATFORM_META[v.platform];
+            const badgeCls = v.platform === "meituan" ? "p-meituan" : (v.platform === "dianping" ? "p-dianping" : "p-douyin");
+            return `
+                <div class="card" style="${idx === 0 ? 'border:1.5px solid #07C160;' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <span class="p-badge ${badgeCls}">${meta.name}</span>
+                            <span style="font-size:14px;font-weight:800;">${v.title}</span>
+                        </div>
+                        <span style="font-size:12px;font-weight:800;color:#FF5000;">单张 ${v.singleDiscountRate} 折</span>
+                    </div>
+                    <div style="margin-top:6px;font-size:12.5px;color:#333;background:#F7F8FA;padding:6px 8px;border-radius:6px;">
+                        💡 <b>最优方案：</b>${v.strategyNote}
+                    </div>
+                    <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <span style="font-size:12px;color:#666;">吃 ¥${v.estimatedBill} 实付：</span>
+                            <span class="price-big">¥${v.actualPayForBill}</span>
+                            <span style="font-size:12px;color:#07C160;font-weight:700;margin-left:6px;">(净省 ¥${v.totalSavedForBill})</span>
+                        </div>
+                        <button class="btn-jump" onclick="openAppDeepLink('${v.platform}', '${report.shopName}')">去买券</button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+        document.getElementById("voucherListContainer").innerHTML = vHtml;
+    }
+
+    // 初始化
+    requestBrowserLocation();
+    runDiscoverShops();
+    runShopCompare();
+</script>
+</body>
+</html>

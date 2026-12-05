@@ -1,0 +1,12 @@
+name: bbs
+options:
+  bundleIdPrefix: com.dealhunter
+targets:
+  bbs:
+    type: application
+    platform: iOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: bbs
+    info:
+      path: bbs/Info.plist
